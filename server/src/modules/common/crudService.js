@@ -1,0 +1,42 @@
+import mongoose from 'mongoose';
+import { AppError } from '../../utils/AppError.js';
+import { getPagination } from '../../utils/pagination.js';
+
+export function createCrudService(Model) {
+  return {
+    async list(orgId, query) {
+      const { page, limit, skip } = getPagination(query);
+      const filter = { orgId };
+      const [data, total] = await Promise.all([
+        Model.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+        Model.countDocuments(filter),
+      ]);
+      return { data, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
+    },
+    async get(orgId, id) {
+      const item = await Model.findOne({ _id: id, orgId }).lean();
+      if (!item) throw new AppError(404, 'Record not found');
+      return item;
+    },
+    create(orgId, data) {
+      return Model.create({ ...data, orgId });
+    },
+    async update(orgId, id, data) {
+      const item = await Model.findOneAndUpdate(
+        { _id: id, orgId },
+        { $set: data },
+        { new: true, runValidators: true },
+      ).lean();
+      if (!item) throw new AppError(404, 'Record not found');
+      return item;
+    },
+    async remove(orgId, id) {
+      const item = await Model.findOneAndDelete({ _id: id, orgId }).lean();
+      if (!item) throw new AppError(404, 'Record not found');
+      return item;
+    },
+    isValidId(id) {
+      return mongoose.isValidObjectId(id);
+    },
+  };
+}
