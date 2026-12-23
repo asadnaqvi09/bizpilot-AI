@@ -8,4 +8,5 @@ const customerSchema = new mongoose.Schema({
   address: { type: String, trim: true, maxlength: 500 },
 }, { timestamps: true });
 
+customerSchema.index({ orgId: 1, createdAt: -1 });
 export const Customer = mongoose.model('Customer', customerSchema);

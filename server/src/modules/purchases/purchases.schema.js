@@ -5,7 +5,7 @@ import { moneySchema } from '../../utils/money.js';
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 const base = makeCrudSchemas({
   supplierId: objectId.optional(),
-  items: z.array(z.object({
+  items: z.array(z.strictObject({
     productId: objectId,
     quantity: z.number().int().positive().max(100_000),
     unitCost: moneySchema,
@@ -16,7 +16,7 @@ export const purchaseSchema = {
   ...base,
   update: z.object({
     params: z.object({ id: objectId }),
-    body: z.object({
+    body: z.strictObject({
       status: z.enum(['received', 'cancelled']).optional(),
       notes: z.string().trim().max(1000).optional(),
     })

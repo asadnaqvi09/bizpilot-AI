@@ -8,6 +8,7 @@ export const logger = pino({
       'password', '*.password', 'req.body.password', 'req.body.token',
       'authorization', 'req.headers.authorization', 'refreshToken',
       '*.refreshToken', 'token', '*.token',
+      'req.headers.cookie', 'res.headers["set-cookie"]',
     ],
     censor: '[REDACTED]',
   },

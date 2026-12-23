@@ -56,6 +56,9 @@ export const salesService = {
     return runInTransaction(async (session) => {
       const sale = await Sale.findOne({ _id: id, orgId }).session(session);
       if (!sale) throw new AppError(404, 'Record not found');
+      if (sale.status === 'void' && data.status !== 'void') {
+        throw new AppError(409, 'A voided sale cannot be restored; create a new sale instead');
+      }
       if (sale.status !== data.status) {
         const quantityDirection = data.status === 'void' ? 1 : -1;
         for (const item of sale.items) {

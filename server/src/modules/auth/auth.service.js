@@ -5,12 +5,15 @@ import { AppError } from '../../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../../utils/password.js';
 import { createAccessToken, createRefreshToken, hashToken } from '../../utils/tokens.js';
 import { recordAudit } from '../audit/audit.service.js';
-import { Organization } from '../organizations/organization.model.js';
 import { createOrganization } from '../organizations/organization.service.js';
 import { User } from '../users/user.model.js';
 import { RefreshToken } from './refreshToken.model.js';
+import { runInTransaction } from '../../utils/transaction.js';
+import { permissions } from '../../config/permissions.js';
+import { Organization } from '../organizations/organization.model.js';
 
 const INVALID_REFRESH = 'Invalid or expired refresh token';
+const DUMMY_HASH = await hashPassword('timing-equalizer-not-a-real-password');
 
 function publicUser(user) {
   return { id: user.id, orgId: user.orgId.toString(), name: user.name, email: user.email, role: user.role };
@@ -45,30 +48,36 @@ async function revokeFamily(token) {
 
 export async function register(data) {
   const slug = `${data.organizationName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'org'}-${randomBytes(3).toString('hex')}`;
-  const organization = await createOrganization({ name: data.organizationName, slug });
+  const passwordHash = await hashPassword(data.password); // slow kaam transaction se bahar
+  let user;
   try {
-    const user = await User.create({
-      orgId: organization._id,
-      name: data.name,
-      email: data.email.toLowerCase(),
-      passwordHash: await hashPassword(data.password),
-      role: 'owner',
+    // Organization + owner + audit ek transaction mein: kuch fail ho to sab rollback.
+    user = await runInTransaction(async (session) => {
+      const organization = await createOrganization({ name: data.organizationName, slug }, session);
+      const [owner] = await User.create([{
+        orgId: organization._id,
+        name: data.name,
+        email: data.email.toLowerCase(),
+        passwordHash,
+        role: 'owner',
+      }], { session });
+      await recordAudit({
+        orgId: organization._id, userId: owner._id,
+        action: 'auth.register', entity: 'Organization', entityId: organization._id, session,
+      });
+      return owner;
     });
-    await recordAudit({
-      orgId: organization._id, userId: user._id,
-      action: 'auth.register', entity: 'Organization', entityId: organization._id,
-    });
-    return await issueTokens(user);
   } catch (error) {
-    await User.deleteMany({ orgId: organization._id });
-    await Organization.deleteOne({ _id: organization._id });
+    if (error.code === 11000) throw new AppError(409, 'Unable to register with these details');
     throw error;
   }
+  return issueTokens(user);
 }
 
 export async function login({ email, password }) {
   const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
-  const valid = user && user.isActive && (await verifyPassword(user.passwordHash, password));
+  const passwordOk = await verifyPassword(user?.passwordHash ?? DUMMY_HASH, password);
+  const valid = user && user.isActive && passwordOk;
   if (!valid) {
     // Unknown email par audit nahi (orgId maloom nahi); known user ka failed attempt log hota hai.
     if (user) {
@@ -115,4 +124,17 @@ export async function logout(rawToken) {
     { $set: { revokedAt: new Date() } },
   );
   await recordAudit({ orgId: token.orgId, userId: token.userId, action: 'auth.logout', entity: 'User', entityId: token.userId });
+}
+
+export async function getMe(userId, orgId, role) {
+  const [user, organization] = await Promise.all([
+    User.findOne({ _id: userId, orgId }).lean(),
+    Organization.findById(orgId).lean(),
+  ]);
+  if (!user || !organization) throw new AppError(404, 'Account not found');
+  return {
+    user: { id: user._id.toString(), orgId: orgId.toString(), name: user.name, email: user.email, role },
+    organization: { id: organization._id.toString(), name: organization.name, slug: organization.slug },
+    permissions: permissions[role] ?? [],
+  };
 }

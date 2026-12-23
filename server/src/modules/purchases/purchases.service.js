@@ -5,7 +5,7 @@ import { Product } from "../products/product.model.js";
 import { Supplier } from "../suppliers/supplier.model.js";
 import { Purchase } from "./purchase.model.js";
 import { adjustStock } from "../inventory/inventory.service.js";
-import { recordAudit } from '../audit/audit.service.js';
+import { recordAudit } from "../audit/audit.service.js";
 
 const service = createCrudService(Purchase);
 
@@ -74,8 +74,13 @@ export const purchasesService = {
         );
       }
       await recordAudit({
-        orgId, userId, action: 'purchase.receive', entity: 'Purchase', entityId: purchase._id,
-        metadata: { total: purchase.total, itemCount: items.length }, session,
+        orgId,
+        userId,
+        action: "purchase.receive",
+        entity: "Purchase",
+        entityId: purchase._id,
+        metadata: { total: purchase.total, itemCount: items.length },
+        session,
       });
       return purchase;
     });
@@ -95,6 +100,12 @@ export const purchasesService = {
         session,
       );
       if (!purchase) throw new AppError(404, "Record not found");
+      if (purchase.status === "cancelled" && data.status !== "cancelled") {
+        throw new AppError(
+          409,
+          "A cancelled purchase cannot be reinstated; create a new purchase instead",
+        );
+      }
       if (purchase.status !== data.status) {
         const quantityDirection = data.status === "cancelled" ? -1 : 1;
         for (const item of purchase.items) {
@@ -110,9 +121,15 @@ export const purchasesService = {
           });
         }
         await recordAudit({
-          orgId, userId: actorId,
-          action: data.status === 'cancelled' ? 'purchase.cancel' : 'purchase.reinstate',
-          entity: 'Purchase', entityId: purchase._id, session,
+          orgId,
+          userId: actorId,
+          action:
+            data.status === "cancelled"
+              ? "purchase.cancel"
+              : "purchase.reinstate",
+          entity: "Purchase",
+          entityId: purchase._id,
+          session,
         });
         purchase.status = data.status;
       }

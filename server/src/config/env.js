@@ -18,6 +18,7 @@ const envSchema = z.object({
       "CORS_ORIGIN cannot be * (cookies need explicit origins)",
     ),
   COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0), // kitne proxy hop ke peeche (Render/Railway = 1, local = 0)
 });
 
 const result = envSchema.safeParse(process.env);

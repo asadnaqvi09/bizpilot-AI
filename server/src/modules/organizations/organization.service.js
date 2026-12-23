@@ -1,17 +1,23 @@
+import { AppError } from '../../utils/AppError.js';
 import { Organization } from './organization.model.js';
 
-export function createOrganization(data) {
-  return Organization.create(data);
+export async function createOrganization(data, session) {
+  const [organization] = await Organization.create([data], { session });
+  return organization;
 }
 
-export function getOrganization(id) {
-  return Organization.findById(id).lean();
+export async function getOrganization(orgId) {
+  const organization = await Organization.findById(orgId).lean();
+  if (!organization) throw new AppError(404, 'Organization not found');
+  return organization;
 }
 
-export function updateOrganization(id, data) {
-  return Organization.findByIdAndUpdate(id, data, { new: true }).lean();
-}
-
-export function deleteOrganization(id) {
-  return Organization.findByIdAndDelete(id).lean();
+export async function updateOrganization(orgId, data) {
+  const organization = await Organization.findByIdAndUpdate(
+    orgId,
+    { $set: data },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!organization) throw new AppError(404, 'Organization not found');
+  return organization;
 }

@@ -2,11 +2,15 @@ import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
+const ALGORITHM = 'HS256';
+const ISSUER = 'bizpilot-api';
+const AUDIENCE = 'bizpilot-app';
+
 export function createAccessToken(user) {
   return jwt.sign(
-    { orgId: user.orgId.toString(), role: user.role },
+    { orgId: user.orgId.toString() },
     env.JWT_ACCESS_SECRET,
-    { subject: user.id, expiresIn: env.ACCESS_TOKEN_TTL },
+    { subject: user.id, expiresIn: env.ACCESS_TOKEN_TTL, algorithm: ALGORITHM, issuer: ISSUER, audience: AUDIENCE },
   );
 }
 
@@ -19,5 +23,5 @@ export function hashToken(token) {
 }
 
 export function verifyAccessToken(token) {
-  return jwt.verify(token, env.JWT_ACCESS_SECRET);
+  return jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: [ALGORITHM], issuer: ISSUER, audience: AUDIENCE });
 }

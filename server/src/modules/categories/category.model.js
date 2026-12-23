@@ -6,5 +6,5 @@ const categorySchema = new mongoose.Schema({
   description: { type: String, trim: true, maxlength: 500 },
 }, { timestamps: true });
 
-categorySchema.index({ orgId: 1, name: 1 }, { unique: true });
+categorySchema.index({ orgId: 1, createdAt: -1 });
 export const Category = mongoose.model('Category', categorySchema);

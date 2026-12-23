@@ -14,5 +14,5 @@ const productSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
-productSchema.index({ orgId: 1, sku: 1 }, { unique: true });
+productSchema.index({ orgId: 1, createdAt: -1 });
 export const Product = mongoose.model('Product', productSchema);

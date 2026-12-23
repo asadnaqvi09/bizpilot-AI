@@ -19,4 +19,5 @@ const saleSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
 
+saleSchema.index({ orgId: 1, status: 1, createdAt: -1 })
 export const Sale = mongoose.model('Sale', saleSchema);

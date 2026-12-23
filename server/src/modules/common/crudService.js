@@ -2,11 +2,17 @@ import mongoose from 'mongoose';
 import { AppError } from '../../utils/AppError.js';
 import { getPagination } from '../../utils/pagination.js';
 
-export function createCrudService(Model) {
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function createCrudService(Model , options= {}) {
   return {
     async list(orgId, query) {
       const { page, limit, skip } = getPagination(query);
-      const filter = { orgId };
+      const filter = { orgId, ...(options.buildFilter?.(query) ?? {}) };
+      if (query.search && options.searchFields?.length) {
+        const pattern = new RegExp(escapeRegex(query.search), 'i');
+        filter.$or = options.searchFields.map((field) => ({ [field]: pattern }));
+      }
       const [data, total] = await Promise.all([
         Model.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
         Model.countDocuments(filter),

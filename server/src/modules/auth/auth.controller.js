@@ -39,4 +39,7 @@ export const authController = {
     res.clearCookie(COOKIE_NAME, cookieOptions);
     res.status(204).end();
   },
+  me: async (req, res) => {
+    data : await authService.getMe(req.auth.user.id , req.auth.orgId , req.auth.role)
+  }
 };

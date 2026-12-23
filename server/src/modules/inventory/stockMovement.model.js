@@ -11,4 +11,5 @@ const stockMovementSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
 
+stockMovementSchema.index({ orgId: 1, productId: 1, createdAt: -1 });
 export const StockMovement = mongoose.model('StockMovement', stockMovementSchema);

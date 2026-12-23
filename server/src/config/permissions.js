@@ -7,9 +7,10 @@ export const permissions = Object.freeze({
     'supplier:read', 'supplier:write',
     'customer:read', 'customer:write',
     'inventory:read', 'inventory:write',
-    'sale:read', 'sale:write',
-    'purchase:read', 'purchase:write',
+    'sale:read', 'sale:write', 'sale:void',
+    'purchase:read', 'purchase:write', 'purchase:cancel',
     'dashboard:read', 'audit:read',
+    'organization:read'
   ],
   manager: [
     'user:read',
@@ -18,16 +19,16 @@ export const permissions = Object.freeze({
     'supplier:read', 'supplier:write',
     'customer:read', 'customer:write',
     'inventory:read', 'inventory:write',
-    'sale:read', 'sale:write',
-    'purchase:read', 'purchase:write',
-    'dashboard:read',
+    'sale:read', 'sale:write', 'sale:void',
+    'purchase:read', 'purchase:write', 'purchase:cancel',
+    'dashboard:read', 'organization:read'
   ],
   staff: [
     'category:read', 'product:read',
     'supplier:read', 'customer:read',
     'inventory:read', 'sale:read', 'sale:write',
     'purchase:read',
-    'dashboard:read',
+    'dashboard:read', 'organization:read'
   ],
 });
 
