@@ -1,3 +1,5 @@
+// Supplier CRUD. Jis supplier ki purchase ho chuki ho wo delete nahi hota.
+
 import { AppError } from '../../utils/AppError.js';
 import { createCrudService } from '../common/crudService.js';
 import { Purchase } from '../purchases/purchase.model.js';

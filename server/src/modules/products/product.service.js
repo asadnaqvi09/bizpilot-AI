@@ -1,3 +1,5 @@
+// Product CRUD + category check. Jis product ki stock history ho wo delete nahi hota (isActive:false karo).
+
 import { createCrudService } from '../common/crudService.js';
 import { AppError } from '../../utils/AppError.js';
 import { Category } from '../categories/category.model.js';
@@ -30,7 +32,7 @@ export const productService = {
     await validateCategory(orgId, data.categoryId);
     return service.update(orgId, id, data);
   },
-    // Jis product ki koi bhi stock movement hai (sale, purchase, adjustment) wo delete nahi hota.
+  // Jis product ki koi bhi stock movement hai (sale, purchase, adjustment) wo delete nahi hota.
   async remove(orgId, id) {
     if (await StockMovement.exists({ orgId, productId: id })) {
       throw new AppError(409, 'Product has stock history and cannot be deleted; set isActive to false instead');

@@ -1,3 +1,5 @@
+// GET /dashboard ka handler.
+
 import { getDashboard } from './dashboard.service.js';
 
 export const dashboardController = {

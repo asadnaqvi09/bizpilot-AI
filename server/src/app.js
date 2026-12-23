@@ -1,3 +1,5 @@
+// Express app: middleware ka order maayne rakhta hai (upar se neeche chalte hain).
+// server.js is app ko listen karwata hai.
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -22,19 +24,24 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimiters.js';
 
 const app = express();
-const corsOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+const corsOrigins = env.CORS_ORIGIN.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
+app.set('trust proxy', env.TRUST_PROXY); // proxy ke peeche asli client IP (rate limiter ke liye)
 app.disable('x-powered-by');
-app.use(helmet());
-app.use(cors({ origin: corsOrigins, credentials: true }));
+app.use(helmet()); // security headers
+app.use(cors({ origin: corsOrigins, credentials: true })); // cookie ke liye explicit origins
 app.use(express.json({ limit: '1mb' }));
-app.use(cookieParser());
-app.set('trust proxy', env.TRUST_PROXY);
-app.use(pinoHttp({ logger }));
+app.use(cookieParser()); // refresh token cookie parhne ke liye
+app.use(pinoHttp({ logger })); // har request ka log
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api', apiRateLimiter);
+
+// Har module ka apna router
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/organizations', organizationRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/products', productRoutes);
@@ -42,10 +49,11 @@ app.use('/api/v1/suppliers', supplierRoutes);
 app.use('/api/v1/customers', customerRoutes);
 app.use('/api/v1/inventory', inventoryRoutes);
 app.use('/api/v1/sales', salesRoutes);
-app.use('/api/v1/organizations', organizationRoutes);
 app.use('/api/v1/purchases', purchaseRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/audit', auditRoutes);
+
+// Sab se aakhir mein: pehle 404, phir error handler
 app.use(notFound);
 app.use(errorHandler);
 

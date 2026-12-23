@@ -1,3 +1,5 @@
+// /auth: register, login, refresh, logout, me.
+
 import { Router } from 'express';
 import { authRateLimiter, refreshRateLimiter } from '../../middleware/rateLimiters.js';
 import { validate } from '../../middleware/validate.js';

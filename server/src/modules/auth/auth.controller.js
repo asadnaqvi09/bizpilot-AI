@@ -1,3 +1,5 @@
+// HTTP layer: refresh token cookie set/read karta hai aur auth.service ko call karta hai.
+
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import * as authService from './auth.service.js';
@@ -5,10 +7,10 @@ import * as authService from './auth.service.js';
 const COOKIE_NAME = 'refreshToken';
 
 const cookieOptions = {
-  httpOnly: true,                              // JavaScript is cookie ko nahi parh sakti
-  secure: env.NODE_ENV === 'production',       // production mein sirf HTTPS par
-  sameSite: env.COOKIE_SAME_SITE,              // cross-site POST se bachao (CSRF)
-  path: '/api/v1/auth',                        // browser sirf auth routes ko bhejega
+  httpOnly: true, // JavaScript is cookie ko nahi parh sakti
+  secure: env.NODE_ENV === 'production', // production mein sirf HTTPS par
+  sameSite: env.COOKIE_SAME_SITE, // cross-site POST se bachao (CSRF)
+  path: '/api/v1/auth', // browser sirf auth routes ko bhejega
   maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
 };
 
@@ -40,6 +42,6 @@ export const authController = {
     res.status(204).end();
   },
   me: async (req, res) => {
-    data : await authService.getMe(req.auth.user.id , req.auth.orgId , req.auth.role)
-  }
+    data: await authService.getMe(req.auth.user.id, req.auth.orgId, req.auth.role);
+  },
 };

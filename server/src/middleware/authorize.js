@@ -1,3 +1,5 @@
+// requirePermission('x:y') = route par check. assertPermission(req, 'x:y') = controller ke andar check.
+
 import { hasPermission } from '../config/permissions.js';
 import { AppError } from '../utils/AppError.js';
 

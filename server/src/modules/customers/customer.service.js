@@ -1,3 +1,5 @@
+// Customer CRUD. Jis customer ki sale ho chuki ho wo delete nahi hota.
+
 import { AppError } from '../../utils/AppError.js';
 import { createCrudService } from '../common/crudService.js';
 import { Sale } from '../sales/sale.model.js';

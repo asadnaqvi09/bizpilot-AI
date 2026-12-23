@@ -1,3 +1,5 @@
+// recordAudit = 'kis ne kya kiya' ki row likhta hai (transaction mein session ke saath). listAuditLogs = GET /audit.
+
 import { getPagination } from '../../utils/pagination.js';
 import { AuditLog } from './auditLog.model.js';
 

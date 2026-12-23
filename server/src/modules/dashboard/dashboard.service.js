@@ -1,27 +1,18 @@
-import mongoose from "mongoose";
-import { Category } from "../categories/category.model.js";
-import { Customer } from "../customers/customer.model.js";
-import { Product } from "../products/product.model.js";
-import { Purchase } from "../purchases/purchase.model.js";
-import { Sale } from "../sales/sale.model.js";
-import { Supplier } from "../suppliers/supplier.model.js";
-import { User } from "../users/user.model.js";
+// Dashboard ke counts aur is mahine ki sales/purchases (sab amounts paisa mein, mahina UTC ke hisaab se).
+
+import mongoose from 'mongoose';
+import { Category } from '../categories/category.model.js';
+import { Customer } from '../customers/customer.model.js';
+import { Product } from '../products/product.model.js';
+import { Purchase } from '../purchases/purchase.model.js';
+import { Sale } from '../sales/sale.model.js';
+import { Supplier } from '../suppliers/supplier.model.js';
+import { User } from '../users/user.model.js';
 
 export async function getDashboard(orgId) {
   const now = new Date();
-  const monthStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-  ); // server ke timezone par depend nahi
-  const [
-    categories,
-    products,
-    suppliers,
-    customers,
-    users,
-    lowStock,
-    sales,
-    purchases,
-  ] = await Promise.all([
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)); // server ke timezone par depend nahi
+  const [categories, products, suppliers, customers, users, lowStock, sales, purchases] = await Promise.all([
     Category.countDocuments({ orgId }),
     Product.countDocuments({ orgId, isActive: true }),
     Supplier.countDocuments({ orgId }),
@@ -30,18 +21,18 @@ export async function getDashboard(orgId) {
     Product.countDocuments({
       orgId,
       isActive: true,
-      $expr: { $lte: ["$stock", "$lowStockThreshold"] },
+      $expr: { $lte: ['$stock', '$lowStockThreshold'] },
     }),
     Sale.aggregate([
       {
         $match: {
           orgId: new mongoose.Types.ObjectId(orgId),
           createdAt: { $gte: monthStart },
-          status: "completed",
+          status: 'completed',
         },
       },
       {
-        $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: "$total" } },
+        $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$total' } },
       },
     ]),
     Purchase.aggregate([
@@ -49,10 +40,10 @@ export async function getDashboard(orgId) {
         $match: {
           orgId: new mongoose.Types.ObjectId(orgId),
           createdAt: { $gte: monthStart },
-          status: "received",
+          status: 'received',
         },
       },
-      { $group: { _id: null, count: { $sum: 1 }, spend: { $sum: "$total" } } },
+      { $group: { _id: null, count: { $sum: 1 }, spend: { $sum: '$total' } } },
     ]),
   ]);
 

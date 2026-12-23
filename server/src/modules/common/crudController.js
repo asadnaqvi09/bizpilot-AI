@@ -1,3 +1,6 @@
+// Generic controller: list/get/create/update/remove + audit. Category, Product, Supplier, Customer ise reuse karte hain.
+// entity na do to audit skip (sales/purchases apni audit service mein likhte hain).
+
 import { recordAudit } from '../audit/audit.service.js';
 
 export function createCrudController(service, entity) {

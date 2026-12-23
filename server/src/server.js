@@ -1,3 +1,6 @@
+// Entry point: DB connect -> HTTP server start -> SIGINT/SIGTERM par graceful shutdown.
+// `npm run dev` aur `npm start` yahin se chalte hain.
+
 import app from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';

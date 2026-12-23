@@ -1,3 +1,5 @@
+// register/login ke zod schemas (strict: extra field = 400).
+
 import { z } from 'zod';
 
 const email = z.email();

@@ -1,3 +1,5 @@
+// /customers: standard CRUD routes (permission 'customer:*').
+
 import { createCrudRouter } from '../common/crudRoutes.js';
 import { customerController } from './customer.controller.js';
 import { customerSchema } from './customer.schema.js';

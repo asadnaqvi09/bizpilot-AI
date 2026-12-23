@@ -1,3 +1,5 @@
+// Sale ka business logic. create/void transaction mein: sale + stock + movement + audit sab ek saath ya kuch nahi.
+
 import { AppError } from '../../utils/AppError.js';
 import { runInTransaction } from '../../utils/transaction.js';
 import { createCrudService } from '../common/crudService.js';
@@ -18,30 +20,55 @@ export const salesService = {
         throw new AppError(404, 'Customer not found');
       }
       const ids = data.items.map((item) => item.productId);
-      const products = await Product.find({ _id: { $in: ids }, orgId, isActive: true }).session(session).lean();
-      if (products.length !== new Set(ids.map(String)).size) throw new AppError(404, 'One or more products were not found');
+      const products = await Product.find({ _id: { $in: ids }, orgId, isActive: true })
+        .session(session)
+        .lean();
+      if (products.length !== new Set(ids.map(String)).size)
+        throw new AppError(404, 'One or more products were not found');
       const byId = new Map(products.map((product) => [product._id.toString(), product]));
       const items = data.items.map(({ productId, quantity }) => {
         const product = byId.get(productId);
         return {
-          productId, name: product.name, quantity, unitPrice: product.unitPrice,
+          productId,
+          name: product.name,
+          quantity,
+          unitPrice: product.unitPrice,
           lineTotal: product.unitPrice * quantity,
         };
       });
-      const [sale] = await Sale.create([{
-        orgId, customerId: data.customerId, items,
-        total: items.reduce((sum, item) => sum + item.lineTotal, 0),
-        notes: data.notes, createdBy: userId,
-      }], { session });
+      const [sale] = await Sale.create(
+        [
+          {
+            orgId,
+            customerId: data.customerId,
+            items,
+            total: items.reduce((sum, item) => sum + item.lineTotal, 0),
+            notes: data.notes,
+            createdBy: userId,
+          },
+        ],
+        { session },
+      );
       for (const item of items) {
         await adjustStock({
-          orgId, productId: item.productId, quantityChange: -item.quantity,
-          reason: `Sale ${sale.id}`, referenceId: sale._id, userId, session, audit: false,
+          orgId,
+          productId: item.productId,
+          quantityChange: -item.quantity,
+          reason: `Sale ${sale.id}`,
+          referenceId: sale._id,
+          userId,
+          session,
+          audit: false,
         });
       }
       await recordAudit({
-        orgId, userId, action: 'sale.create', entity: 'Sale', entityId: sale._id,
-        metadata: { total: sale.total, itemCount: items.length }, session,
+        orgId,
+        userId,
+        action: 'sale.create',
+        entity: 'Sale',
+        entityId: sale._id,
+        metadata: { total: sale.total, itemCount: items.length },
+        session,
       });
       return sale;
     });
@@ -60,12 +87,12 @@ export const salesService = {
         throw new AppError(409, 'A voided sale cannot be restored; create a new sale instead');
       }
       if (sale.status !== data.status) {
-        const quantityDirection = data.status === 'void' ? 1 : -1;
+        // Void final hai (upar guard): sirf completed -> void, is liye stock hamesha wapas aata hai.
         for (const item of sale.items) {
           await adjustStock({
             orgId,
             productId: item.productId,
-            quantityChange: quantityDirection * item.quantity,
+            quantityChange: item.quantity,
             reason: `Sale ${sale.id} ${data.status}`,
             referenceId: sale._id,
             userId: actorId,
@@ -74,11 +101,13 @@ export const salesService = {
           });
         }
         await recordAudit({
-          orgId, userId: actorId,
-          action: data.status === 'void' ? 'sale.void' : 'sale.restore',
-          entity: 'Sale', entityId: sale._id, session,
+          orgId,
+          userId: actorId,
+          action: 'sale.void',
+          entity: 'Sale',
+          entityId: sale._id,
+          session,
         });
-        sale.status = data.status;
         sale.status = data.status;
       }
       if (data.notes !== undefined) sale.notes = data.notes;

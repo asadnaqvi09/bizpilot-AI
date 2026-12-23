@@ -1,3 +1,5 @@
+// Access token (JWT, chhota) aur refresh token (random string, DB mein sirf hash) ke helpers.
+
 import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
@@ -7,11 +9,13 @@ const ISSUER = 'bizpilot-api';
 const AUDIENCE = 'bizpilot-app';
 
 export function createAccessToken(user) {
-  return jwt.sign(
-    { orgId: user.orgId.toString() },
-    env.JWT_ACCESS_SECRET,
-    { subject: user.id, expiresIn: env.ACCESS_TOKEN_TTL, algorithm: ALGORITHM, issuer: ISSUER, audience: AUDIENCE },
-  );
+  return jwt.sign({ orgId: user.orgId.toString() }, env.JWT_ACCESS_SECRET, {
+    subject: user.id,
+    expiresIn: env.ACCESS_TOKEN_TTL,
+    algorithm: ALGORITHM,
+    issuer: ISSUER,
+    audience: AUDIENCE,
+  });
 }
 
 export function createRefreshToken() {

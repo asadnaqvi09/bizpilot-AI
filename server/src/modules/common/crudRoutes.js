@@ -1,3 +1,5 @@
+// Generic router: 5 standard routes + authenticate + permission. createCrudRouter({ controller, schema, permission }).
+
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requirePermission } from '../../middleware/authorize.js';

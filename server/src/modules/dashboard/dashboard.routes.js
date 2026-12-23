@@ -1,3 +1,5 @@
+// /dashboard: sirf 'dashboard:read' permission wala dekh sakta hai.
+
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requirePermission } from '../../middleware/authorize.js';

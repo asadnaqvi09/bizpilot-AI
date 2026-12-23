@@ -1,3 +1,6 @@
+// Zod schema se body/query/params check karta hai. Saaf data `req.validated` mein jata hai.
+// Controller/service sirf req.validated use karte hain, req.body nahi.
+
 import { AppError } from '../utils/AppError.js';
 
 export function validate(schema) {

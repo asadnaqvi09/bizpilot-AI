@@ -1,3 +1,5 @@
+// Organization create/get/update. createOrganization session leta hai taake register ki transaction mein chale.
+
 import { AppError } from '../../utils/AppError.js';
 import { Organization } from './organization.model.js';
 

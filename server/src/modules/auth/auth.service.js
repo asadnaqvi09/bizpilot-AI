@@ -1,3 +1,5 @@
+// Auth ka business logic: register (org + owner), login, refresh (rotation + reuse detection), logout, me.
+
 import { randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
 import { env } from '../../config/env.js';
@@ -13,6 +15,7 @@ import { permissions } from '../../config/permissions.js';
 import { Organization } from '../organizations/organization.model.js';
 
 const INVALID_REFRESH = 'Invalid or expired refresh token';
+// User na milne par bhi argon2 verify chalta hai, taake response ka time user ke hone/na hone ka pata na de.
 const DUMMY_HASH = await hashPassword('timing-equalizer-not-a-real-password');
 
 function publicUser(user) {
@@ -40,30 +43,48 @@ async function revokeFamily(token) {
   );
   if (modifiedCount > 0) {
     await recordAudit({
-      orgId: token.orgId, userId: token.userId,
-      action: 'auth.refresh_reuse_detected', entity: 'User', entityId: token.userId,
+      orgId: token.orgId,
+      userId: token.userId,
+      action: 'auth.refresh_reuse_detected',
+      entity: 'User',
+      entityId: token.userId,
     });
   }
 }
 
 export async function register(data) {
-  const slug = `${data.organizationName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'org'}-${randomBytes(3).toString('hex')}`;
+  const slug = `${
+    data.organizationName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 80) || 'org'
+  }-${randomBytes(3).toString('hex')}`;
   const passwordHash = await hashPassword(data.password); // slow kaam transaction se bahar
   let user;
   try {
     // Organization + owner + audit ek transaction mein: kuch fail ho to sab rollback.
     user = await runInTransaction(async (session) => {
       const organization = await createOrganization({ name: data.organizationName, slug }, session);
-      const [owner] = await User.create([{
-        orgId: organization._id,
-        name: data.name,
-        email: data.email.toLowerCase(),
-        passwordHash,
-        role: 'owner',
-      }], { session });
+      const [owner] = await User.create(
+        [
+          {
+            orgId: organization._id,
+            name: data.name,
+            email: data.email.toLowerCase(),
+            passwordHash,
+            role: 'owner',
+          },
+        ],
+        { session },
+      );
       await recordAudit({
-        orgId: organization._id, userId: owner._id,
-        action: 'auth.register', entity: 'Organization', entityId: organization._id, session,
+        orgId: organization._id,
+        userId: owner._id,
+        action: 'auth.register',
+        entity: 'Organization',
+        entityId: organization._id,
+        session,
       });
       return owner;
     });
@@ -81,7 +102,13 @@ export async function login({ email, password }) {
   if (!valid) {
     // Unknown email par audit nahi (orgId maloom nahi); known user ka failed attempt log hota hai.
     if (user) {
-      await recordAudit({ orgId: user.orgId, userId: user._id, action: 'auth.login_failed', entity: 'User', entityId: user._id });
+      await recordAudit({
+        orgId: user.orgId,
+        userId: user._id,
+        action: 'auth.login_failed',
+        entity: 'User',
+        entityId: user._id,
+      });
     }
     throw new AppError(401, 'Invalid email or password');
   }
@@ -119,13 +146,18 @@ export async function refresh(rawToken) {
 export async function logout(rawToken) {
   const token = await RefreshToken.findOne({ tokenHash: hashToken(rawToken) });
   if (!token) return;
-  await RefreshToken.updateMany(
-    { familyId: token.familyId, revokedAt: null },
-    { $set: { revokedAt: new Date() } },
-  );
-  await recordAudit({ orgId: token.orgId, userId: token.userId, action: 'auth.logout', entity: 'User', entityId: token.userId });
+  await RefreshToken.updateMany({ familyId: token.familyId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  await recordAudit({
+    orgId: token.orgId,
+    userId: token.userId,
+    action: 'auth.logout',
+    entity: 'User',
+    entityId: token.userId,
+  });
 }
 
+// GET /auth/me: frontend ko login ke baad aur page refresh par user + org + permissions chahiye.
+// permissions: owner ke liye ['*'] (sab kuch), baqi roles ke liye explicit list.
 export async function getMe(userId, orgId, role) {
   const [user, organization] = await Promise.all([
     User.findOne({ _id: userId, orgId }).lean(),

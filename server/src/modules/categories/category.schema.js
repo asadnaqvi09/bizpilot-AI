@@ -1,3 +1,5 @@
+// Category ki fields ke zod schemas.
+
 import { z } from 'zod';
 import { makeCrudSchemas } from '../common/crudSchema.js';
 

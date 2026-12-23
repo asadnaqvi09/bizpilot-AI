@@ -1,3 +1,5 @@
+// Organization update ka zod schema (sirf name).
+
 import { z } from 'zod';
 
 // Sirf naam badal sakta hai. slug stable rehta hai.

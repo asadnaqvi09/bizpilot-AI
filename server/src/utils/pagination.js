@@ -1,3 +1,5 @@
+// ?page&limit ko check karke { page, limit, skip } deta hai (limit max 100).
+
 import { AppError } from './AppError.js';
 
 export function getPagination(query) {

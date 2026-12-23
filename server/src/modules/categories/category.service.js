@@ -1,3 +1,5 @@
+// Category CRUD. Delete tab block hota hai jab koi product is category mein ho.
+
 import { AppError } from '../../utils/AppError.js';
 import { createCrudService } from '../common/crudService.js';
 import { Product } from '../products/product.model.js';
