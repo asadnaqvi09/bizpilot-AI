@@ -1,1 +1,153 @@
-/* Coming soon */
+/* Tailwind CSS 4 + BizPilot ka theme.
+   Brand color sirf yahan define hai: poori app mein `bg-brand-600`, `text-brand-700` jaise classes use hoti hain,
+   to rang badalna ho to sirf neeche ke 5 rang badlo. */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+}
+
+@layer base {
+  /* Poori app ka default background aur text */
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  /* Buttons par pointer cursor (Tailwind 4 ka default arrow hota hai) */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Auth pages aur welcome animation ki keyframes. Jin users ne "reduce motion" on rakha hai unke liye band (neeche). */
+@keyframes bp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+@keyframes bp-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes bp-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bp-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes bp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bp-confetti {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes bp-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes bp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.bp-shake {
+  animation: bp-shake 0.4s ease-in-out;
+}
+.bp-pop {
+  animation: bp-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.bp-draw {
+  animation: bp-draw 0.5s ease-out 0.45s both;
+}
+.bp-ring {
+  animation: bp-ring 1.6s ease-out 0.2s both;
+}
+.bp-rise {
+  animation: bp-rise 0.6s ease-out both;
+}
+.bp-confetti {
+  animation: bp-confetti 1.4s ease-out both;
+}
+.bp-progress {
+  animation: bp-progress linear both;
+}
+.bp-float {
+  animation: bp-float 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-shake,
+  .bp-pop,
+  .bp-draw,
+  .bp-ring,
+  .bp-rise,
+  .bp-confetti,
+  .bp-progress,
+  .bp-float {
+    animation: none;
+  }
+  .bp-ring,
+  .bp-confetti {
+    display: none;
+  }
+}

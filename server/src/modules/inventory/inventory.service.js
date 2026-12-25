@@ -70,7 +70,13 @@ export async function listMovements(orgId, query) {
   const filter = { orgId };
   if (query.productId) filter.productId = query.productId;
   const [data, total] = await Promise.all([
-    StockMovement.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    StockMovement.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('productId', 'name sku') // history table mein naam dikhane ke liye
+      .populate('createdBy', 'name')
+      .lean(),
     StockMovement.countDocuments(filter),
   ]);
   return { data, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };

@@ -5,7 +5,8 @@ import { makeCrudSchemas } from '../common/crudSchema.js';
 
 export const supplierSchema = makeCrudSchemas({
   name: z.string().trim().min(1).max(160),
-  email: z.email().optional(),
+  // '' ka matlab "email saaf karo" (edit mein); create par client khali field bhejta hi nahi
+  email: z.union([z.email(), z.literal('')]).optional(),
   phone: z.string().trim().max(40).optional(),
   address: z.string().trim().max(500).optional(),
 });

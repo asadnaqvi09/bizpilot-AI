@@ -9,7 +9,14 @@ import { Sale } from './sale.model.js';
 import { adjustStock } from '../inventory/inventory.service.js';
 import { recordAudit } from '../audit/audit.service.js';
 
-const service = createCrudService(Sale);
+// list/get mein customer aur banane wale ka naam bhi aata hai (UI mein id ki jagah naam dikhane ke liye)
+const service = createCrudService(Sale, {
+  searchById: true, // ?search=A1B2C3 se sale number se dhoondh sakte hain
+  populate: [
+    ['customerId', 'name phone'],
+    ['createdBy', 'name'],
+  ],
+});
 
 export const salesService = {
   ...service,

@@ -1,7 +1,7 @@
 // Product ke zod schemas + list filters (categoryId, isActive, lowStock). Prices paisa mein.
 
 import { z } from 'zod';
-import { paisaSchema } from '../../utils/money.js';
+import { moneySchema } from '../../utils/money.js';
 import { makeCrudSchemas } from '../common/crudSchema.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
@@ -14,8 +14,8 @@ export const productSchema = makeCrudSchemas(
     name: z.string().trim().min(1).max(160),
     sku: z.string().trim().min(1).max(60),
     description: z.string().trim().max(1000).optional(),
-    unitPrice: paisaSchema,
-    costPrice: paisaSchema.optional(),
+    unitPrice: moneySchema,
+    costPrice: moneySchema.optional(),
     lowStockThreshold: z.number().int().nonnegative().optional(),
     isActive: z.boolean().optional(),
   },

@@ -1,1 +1,14 @@
-# Coming soon
+# Dependencies aur build output
+node_modules
+dist
+
+# Environment files (sirf .env.example commit hoti hai)
+.env
+.env.*
+!.env.example
+
+# Logs aur editor files
+*.log
+.vscode/*
+!.vscode/extensions.json
+.DS_Store

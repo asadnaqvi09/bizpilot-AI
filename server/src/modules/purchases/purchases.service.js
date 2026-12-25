@@ -9,7 +9,14 @@ import { Purchase } from './purchase.model.js';
 import { adjustStock } from '../inventory/inventory.service.js';
 import { recordAudit } from '../audit/audit.service.js';
 
-const service = createCrudService(Purchase);
+// list/get mein supplier aur banane wale ka naam bhi aata hai; ?search= purchase number (id ka hissa) se dhoondhta hai
+const service = createCrudService(Purchase, {
+  searchById: true,
+  populate: [
+    ['supplierId', 'name phone'],
+    ['createdBy', 'name'],
+  ],
+});
 
 export const purchasesService = {
   ...service,
