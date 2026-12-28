@@ -24,6 +24,7 @@ export const permissions = Object.freeze({
     'purchase:cancel',
     'dashboard:read',
     'audit:read',
+    'ai:use',
     'organization:read',
   ],
   manager: [
@@ -45,6 +46,7 @@ export const permissions = Object.freeze({
     'purchase:write',
     'purchase:cancel',
     'dashboard:read',
+    'ai:use',
     'organization:read',
   ],
   staff: [
@@ -57,6 +59,7 @@ export const permissions = Object.freeze({
     'sale:write',
     'purchase:read',
     'dashboard:read',
+    'ai:use',
     'organization:read',
   ],
 });

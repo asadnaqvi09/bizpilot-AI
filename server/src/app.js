@@ -18,6 +18,7 @@ import salesRoutes from './modules/sales/sales.routes.js';
 import purchaseRoutes from './modules/purchases/purchases.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import auditRoutes from './modules/audit/audit.routes.js';
+import aiRoutes from './modules/ai/ai.routes.js';
 import organizationRoutes from './modules/organizations/organization.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -52,9 +53,7 @@ app.use('/api/v1/sales', salesRoutes);
 app.use('/api/v1/purchases', purchaseRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/audit', auditRoutes);
-app.use('/api/v1/ai' , (req,res) => {
-  res.status(200).json({message: "AI Coming Soon!"})
-})
+app.use('/api/v1/ai' , aiRoutes);
 app.use('/api/v1/document' , (req,res) => {
   res.status(200).json({message: "Document Coming Soon!"})
 })

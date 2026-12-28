@@ -35,10 +35,13 @@ export const otpRateLimiter = rateLimit({
   message: { error: 'Too many verification attempts. Try again later.' },
 });
 
+// AI chat: har user ke hisaab se 15 minute mein 30 sawal (roz ki asli limit usage.service mein hai).
+// Ye route par authenticate ke BAAD lagta hai, is liye req.auth maujood hota hai.
 export const aiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
+  keyGenerator: (req) => String(req.auth?.userId ?? 'anonymous'),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { error: 'Too many AI attempts. Try again later.' }
-})
+  message: { error: 'Too many AI requests. Please wait a few minutes.' },
+});

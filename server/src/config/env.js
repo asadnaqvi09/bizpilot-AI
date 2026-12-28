@@ -31,6 +31,26 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
     MAIL_FROM: z.string().default('BizPilot AI <no-reply@bizpilot.local>'),
+    AI_PROVIDER_ORDER: z
+      .string()
+      .default('gemini,groq')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((name) => name.trim())
+          .filter(Boolean),
+      )
+      .refine(
+        (names) => names.every((name) => ['gemini', 'groq'].includes(name)),
+        'AI_PROVIDER_ORDER can only contain gemini and groq',
+      ),
+    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+    GROQ_API_KEY: z.string().optional(),
+    GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+    AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+    AI_DAILY_LIMIT_PER_USER: z.coerce.number().int().min(1).default(50),
+    AI_DAILY_LIMIT_PER_ORG: z.coerce.number().int().min(1).default(300),
   })
   .superRefine((value, context) => {
     // Production mein email service ke baghair OTP kisi tak nahi pohanchega
