@@ -16,6 +16,8 @@ export const TAGS = {
   AiConversation: 'AiConversation',
   AiUsage: 'AiUsage',
   Document: 'Document',
+  Anomaly: 'Anomaly',
+  InvoiceScan: 'InvoiceScan',
 };
 
 // createApi ko ye list chahiye (tagTypes).
