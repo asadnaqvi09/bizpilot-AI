@@ -10,6 +10,10 @@ const saleItemSchema = new mongoose.Schema(
     quantity: { type: Number, required: true, min: 1 },
     unitPrice: moneyField({ required: true, min: 0 }),
     lineTotal: moneyField({ required: true, min: 0 }),
+    // Sale ke waqt product ki cost ka snapshot (paisa). Profit/COGS isi se nikalta hai. Sirf 'report:read' wale ko dikhta hai.
+    costPrice: moneyField({ default: 0, min: 0 }),
+    // true = cost pakki nahi (product ki cost 0 thi, ya purani sale ka backfill). Reports isay "estimated" gintay hain.
+    costEstimated: { type: Boolean, default: true },
   },
   { _id: false },
 );

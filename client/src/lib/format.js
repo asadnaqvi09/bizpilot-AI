@@ -1,5 +1,7 @@
-// Screen par dikhane ke formatting helpers (date, number, text). Paisa/Rs ka formatting lib/money.js mein hai.
+// Screen par dikhane ke formatting helpers (date, number, text). Paise ka formatting lib/money.js mein hai.
 // Khali ya ghalat value par '—' aata hai, taake table mein "Invalid Date" kabhi na dikhe.
+
+import { getLocale } from './money.js';
 
 const EMPTY = '—';
 
@@ -12,7 +14,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   hour12: true,
 });
-const numberFormatter = new Intl.NumberFormat('en-PK');
 
 function toDate(value) {
   if (!value) return null;
@@ -34,7 +35,7 @@ export function formatDateTime(value) {
 
 // Quantity/stock jaisi aam ginti: 12500 -> '12,500'
 export function formatNumber(value) {
-  return Number.isFinite(Number(value)) ? numberFormatter.format(Number(value)) : EMPTY;
+  return Number.isFinite(Number(value)) ? new Intl.NumberFormat(getLocale()).format(Number(value)) : EMPTY;
 }
 
 // 'manager' -> 'Manager'. Role aur status dikhane ke liye.

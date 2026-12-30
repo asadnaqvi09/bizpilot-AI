@@ -19,7 +19,12 @@ import purchaseRoutes from './modules/purchases/purchases.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import auditRoutes from './modules/audit/audit.routes.js';
 import aiRoutes from './modules/ai/ai.routes.js';
+import documentRoutes from './modules/documents/document.routes.js';
 import organizationRoutes from './modules/organizations/organization.routes.js';
+import reportRoutes from './modules/reports/reports.routes.js';
+import anomalyRoutes from './modules/anomalies/anomaly.routes.js';
+import forecastRoutes from './modules/forecast/forecast.routes.js';
+import invoiceRoutes from './modules/invoices/invoice.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimiters.js';
@@ -54,9 +59,11 @@ app.use('/api/v1/purchases', purchaseRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/audit', auditRoutes);
 app.use('/api/v1/ai' , aiRoutes);
-app.use('/api/v1/document' , (req,res) => {
-  res.status(200).json({message: "Document Coming Soon!"})
-})
+app.use('/api/v1/document' , documentRoutes);
+app.use('/api/v1/reports', reportRoutes);
+app.use('/api/v1/anomalies', anomalyRoutes);
+app.use('/api/v1/forecast', forecastRoutes);
+app.use('/api/v1/invoice-scans', invoiceRoutes);
 
 // Sab se aakhir mein: pehle 404, phir error handler
 app.use(notFound);

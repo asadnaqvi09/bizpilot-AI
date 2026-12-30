@@ -22,11 +22,11 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
   if (error.status === 'TIMEOUT_ERROR') return 'The request took too long. Please try again.';
   if (error.status === 'PARSING_ERROR') return 'Unexpected response from the server.';
 
-  // Rate limiter (bohat zyada requests): body JSON na bhi ho to message theek rahe
-  if (error.status === 429) return 'Too many requests. Please wait a moment and try again.';
-
-  // Server ne jo message bheja (jaise 'Invalid email or password', 'Product has stock history ...')
+  // Server ne jo message bheja (jaise 'Invalid email or password', 'You have reached your daily AI limit ...')
   if (typeof error.data?.error === 'string') return error.data.error;
+
+  // Rate limiter (bohat zyada requests): body JSON na ho to bhi message theek rahe
+  if (error.status === 429) return 'Too many requests. Please wait a moment and try again.';
 
   // queryFn mein khud phenka hua error
   if (typeof error.message === 'string' && error.message) return error.message;

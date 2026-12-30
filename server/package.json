@@ -11,7 +11,8 @@
     "lint:fix": "eslint src --fix",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "check": "node --check src/server.js && eslint src"
+    "check": "node --check src/server.js && eslint src",
+    "backfill:costs": "node scripts/backfill-sale-costs.js"
   },
   "keywords": [],
   "author": "",

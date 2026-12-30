@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { hasPermission } from '../../config/permissions.js';
 import { Product } from '../../modules/products/product.model.js';
 import { Sale } from '../../modules/sales/sale.model.js';
-import { escapeRegex, limitInput, rs, toObjectId } from './toolUtils.js';
+import { escapeRegex, limitInput, rs, toObjectId } from './utils.tools.js';
 
 // Cost price sirf wo dekhe jo product edit kar sakta hai (staff nahi)
 const canSeeCost = (role) => hasPermission(role, 'product:write');
@@ -63,8 +63,8 @@ export const inventoryTools = [
         products: products.map((p) => ({
           name: p.name,
           sku: p.sku,
-          sellingPriceRs: rs(p.unitPrice),
-          ...(canSeeCost(role) ? { costPriceRs: rs(p.costPrice) } : {}),
+          sellingPriceAmount: rs(p.unitPrice),
+          ...(canSeeCost(role) ? { costPriceAmount: rs(p.costPrice) } : {}),
           stock: p.stock,
           lowStockThreshold: p.lowStockThreshold,
           isActive: p.isActive,
@@ -102,8 +102,8 @@ export const inventoryTools = [
         outOfStock: r.outOfStock ?? 0,
         lowStockIncludingOut: r.lowStock ?? 0,
         totalUnitsInStock: r.units ?? 0,
-        stockValueAtSellingPriceRs: rs(r.valueAtSellingPrice),
-        ...(canSeeCost(role) ? { stockValueAtCostRs: rs(r.valueAtCost) } : {}),
+        stockValueAtSellingPriceAmount: rs(r.valueAtSellingPrice),
+        ...(canSeeCost(role) ? { stockValueAtCostAmount: rs(r.valueAtCost) } : {}),
       };
     },
   },
@@ -141,9 +141,9 @@ export const inventoryTools = [
           name: p.name,
           sku: p.sku,
           stock: p.stock,
-          stockValueAtSellingPriceRs: rs(p.stock * p.unitPrice),
+          stockValueAtSellingPriceAmount: rs(p.stock * p.unitPrice),
         })),
       };
     },
   },
-];
+];

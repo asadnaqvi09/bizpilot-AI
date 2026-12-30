@@ -11,6 +11,7 @@ import {
 } from '../../ai/usage/usage.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { getPagination } from '../../utils/pagination.js';
+import { resolveSettings } from '../../utils/orgSettings.js';
 import { Organization } from '../organizations/organization.model.js';
 import { User } from '../users/user.model.js';
 import { Conversation } from './conversation.model.js';
@@ -45,7 +46,7 @@ function limitResult(result) {
 }
 
 // AI -> (tools maange -> hum chalayen -> jawab wapas) ... -> final text
-async function runAssistant({ auth, system, history, message, day }) {
+async function runAssistant({ auth, settings, system, history, message, day }) {
   const tools = getToolDefinitions(auth.role);
   const messages = [...history, { role: 'user', content: message }];
   const toolsUsed = new Set();
@@ -72,7 +73,7 @@ async function runAssistant({ auth, system, history, message, day }) {
 
     const results = await Promise.all(
       calls.map((call) =>
-        runTool({ name: call.name, args: call.args, orgId: auth.orgId, role: auth.role }),
+        runTool({ name: call.name, args: call.args, orgId: auth.orgId, role: auth.role, settings }),
       ),
     );
     calls.forEach((call, index) => {
@@ -94,7 +95,7 @@ export async function chatWithAssistant({ auth, message, conversationId }) {
   // 1) Conversation (agar di hai) isi user ki honi chahiye
   const existing = conversationId ? await findOwnConversation(auth, conversationId) : null;
   const [org, user] = await Promise.all([
-    Organization.findById(auth.orgId).select('name').lean(),
+    Organization.findById(auth.orgId).select('name timezone currency locale').lean(),
     User.findById(auth.userId).select('name').lean(),
   ]);
 
@@ -103,8 +104,9 @@ export async function chatWithAssistant({ auth, message, conversationId }) {
 
   try {
     const history = existing ? await loadHistory(auth, existing._id) : [];
-    const system = buildSystemPrompt({ orgName: org?.name, userName: user?.name, role: auth.role });
-    const result = await runAssistant({ auth, system, history, message, day: slot.day });
+    const settings = resolveSettings(org);
+    const system = buildSystemPrompt({ orgName: org?.name, userName: user?.name, role: auth.role, settings });
+    const result = await runAssistant({ auth, settings, system, history, message, day: slot.day });
 
     // 3) Kamyabi ke baad hi save: fail hone par adhoori chat nahi bachti
     const now = new Date();
@@ -191,4 +193,4 @@ export async function deleteConversation(auth, id) {
 
 export function getUsage(auth) {
   return getUsageSummary({ orgId: auth.orgId, userId: auth.userId });
-}
+}

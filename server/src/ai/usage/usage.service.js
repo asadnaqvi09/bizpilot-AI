@@ -13,11 +13,13 @@
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { logger } from '../../utils/logger.js';
+import { dayKey, getOrgSettings } from '../../utils/orgSettings.js';
 import { AI_FEATURES, AiUsage } from './aiUsage.model.js';
 
-// Pakistan ka aaj ka din, jaise '2026-12-26'
-function todayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+// Business ke apne timezone ka aaj ka din, jaise '2026-12-26'. Limit un ki raat 12 baje reset hoti hai.
+async function todayFor(orgId) {
+  const { timezone } = await getOrgSettings(orgId);
+  return dayKey(timezone);
 }
 
 // Row mein requests < limit ho to +1, warna upsert nayi row banane ki koshish karta hai aur unique index
@@ -41,10 +43,10 @@ function releaseOne(orgId, userId, day) {
 }
 
 export async function reserveRequest({ orgId, userId }) {
-  const day = todayKey();
+  const day = await todayFor(orgId);
 
   if (!(await reserveOne(orgId, userId, day, env.AI_DAILY_LIMIT_PER_USER))) {
-    throw new AppError(429, 'You have reached your daily AI limit. It resets at midnight (PKT).');
+    throw new AppError(429, 'You have reached your daily AI limit. It resets at midnight (business time).');
   }
   // Org ki limit poori ho to user ka abhi liya hua request wapas kar dete hain
   if (!(await reserveOne(orgId, null, day, env.AI_DAILY_LIMIT_PER_ORG))) {
@@ -60,8 +62,9 @@ export async function releaseRequest({ orgId, userId, day }) {
 
 // llm.chat() ke jawab se tokens aur provider ka hisaab likhta hai (user ki row mein bhi, org ki mein bhi).
 // Hisaab likhne mein masla aaye to user ka jawab nahi rokte, sirf log likhte hain.
-export async function recordUsage({ orgId, userId, feature, response, day = todayKey() }) {
+export async function recordUsage({ orgId, userId, feature, response, day }) {
   if (!AI_FEATURES.includes(feature)) throw new Error(`Unknown AI feature: ${feature}`);
+  const usageDay = day ?? (await todayFor(orgId));
   const provider = String(response.provider ?? '');
   if (!/^[a-z0-9_-]+$/.test(provider)) return; // key mein dot/dollar nahi jane dete
 
@@ -73,8 +76,8 @@ export async function recordUsage({ orgId, userId, feature, response, day = toda
   };
   try {
     await Promise.all([
-      AiUsage.updateOne({ orgId, userId, day }, { $inc: increments }),
-      AiUsage.updateOne({ orgId, userId: null, day }, { $inc: increments }),
+      AiUsage.updateOne({ orgId, userId, day: usageDay }, { $inc: increments }),
+      AiUsage.updateOne({ orgId, userId: null, day: usageDay }, { $inc: increments }),
     ]);
   } catch (error) {
     logger.warn({ err: error }, 'Could not record AI usage');
@@ -83,7 +86,7 @@ export async function recordUsage({ orgId, userId, feature, response, day = toda
 
 // Aaj ka hisaab: "aap ke 50 mein se 12 use hue" dikhane ke liye (baad mein GET /ai/usage banega)
 export async function getUsageSummary({ orgId, userId }) {
-  const day = todayKey();
+  const day = await todayFor(orgId);
   const [mine, org] = await Promise.all([
     AiUsage.findOne({ orgId, userId, day }).lean(),
     AiUsage.findOne({ orgId, userId: null, day }).lean(),
@@ -99,4 +102,4 @@ export async function getUsageSummary({ orgId, userId }) {
     user: view(mine, env.AI_DAILY_LIMIT_PER_USER),
     org: view(org, env.AI_DAILY_LIMIT_PER_ORG),
   };
-}
+}

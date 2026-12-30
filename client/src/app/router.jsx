@@ -12,12 +12,19 @@ import NotFound from '../components/common/NotFound.jsx';
 import ProtectedRoute, { GuestRoute } from '../features/auth/ProtectedRoute.jsx';
 import LoginPage from '../features/auth/pages/LoginPage.jsx';
 import RegisterPage from '../features/auth/pages/RegisterPage.jsx';
+import AssistantPage from '../features/ai/pages/AssistantPage.jsx';
 import AuditLogPage from '../features/audit/pages/AuditLogPage.jsx';
 import CategoriesPage from '../features/categories/pages/CategoriesPage.jsx';
 import CustomersPage from '../features/customers/pages/CustomersPage.jsx';
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
+import DocumentsPage from '../features/documents/pages/DocumentsPage.jsx';
 import InventoryPage from '../features/inventory/pages/InventoryPage.jsx';
 import OrganizationSettingsPage from '../features/organization/pages/OrganizationSettingsPage.jsx';
+import InvoiceReviewPage from '../features/invoices/pages/InvoiceReviewPage.jsx';
+import InvoicesPage from '../features/invoices/pages/InvoicesPage.jsx';
+import ForecastPage from '../features/forecast/pages/ForecastPage.jsx';
+import AnomaliesPage from '../features/anomalies/pages/AnomaliesPage.jsx';
+import ReportsPage from '../features/reports/pages/ReportsPage.jsx';
 import ProductsPage from '../features/products/pages/ProductsPage.jsx';
 import NewSalePage from '../features/sales/pages/NewSalePage.jsx';
 import SaleDetailPage from '../features/sales/pages/SaleDetailPage.jsx';
@@ -60,6 +67,14 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: page('dashboard:read', <DashboardPage />) },
+      { path: 'reports', element: page('report:read', <ReportsPage />) },
+      { path: 'invoices', element: page('invoice:read', <InvoicesPage />) },
+      { path: 'invoices/:id', element: page('invoice:read', <InvoiceReviewPage />) },
+      { path: 'forecast', element: page('forecast:read', <ForecastPage />) },
+      { path: 'alerts', element: page('anomaly:read', <AnomaliesPage />) },
+
+      { path: 'assistant', element: page('ai:use', <AssistantPage />) },
+      { path: 'documents', element: page('document:read', <DocumentsPage />) },
 
       { path: 'sales', element: page('sale:read', <SalesPage />) },
       { path: 'sales/new', element: page('sale:write', <NewSalePage />) },

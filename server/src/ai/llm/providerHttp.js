@@ -15,14 +15,14 @@ export class ProviderError extends Error {
   }
 }
 
-export async function postJson({ provider, url, headers, body }) {
+export async function postJson({ provider, url, headers, body, timeoutMs = env.AI_REQUEST_TIMEOUT_MS }) {
   let response;
   try {
     response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(env.AI_REQUEST_TIMEOUT_MS), // latak jaye to cancel
+      signal: AbortSignal.timeout(timeoutMs), // latak jaye to cancel
     });
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError';
@@ -38,4 +38,4 @@ export async function postJson({ provider, url, headers, body }) {
   }
 
   return response.json();
-}
+}

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { Purchase } from '../../modules/purchases/purchase.model.js';
 import { Supplier } from '../../modules/suppliers/supplier.model.js';
-import { dateInput, dateRange, limitInput, rs, toObjectId } from './toolUtils.js';
+import { dateInput, dateRange, limitInput, rs, toObjectId } from './utils.tools.js';
 
 export const purchaseTools = [
   {
@@ -12,8 +12,8 @@ export const purchaseTools = [
       'Received purchases in a date range: number of purchases, total spend, and spend per supplier (top suppliers first).',
     permission: 'purchase:read',
     input: z.object({ ...dateInput, limit: limitInput(20, 10) }),
-    async handler({ orgId }, input) {
-      const { start, end, from, to } = dateRange(input);
+    async handler({ orgId, settings }, input) {
+      const { start, end, from, to } = dateRange(input, settings.timezone);
       const match = {
         orgId: toObjectId(orgId),
         status: 'received',
@@ -47,11 +47,11 @@ export const purchaseTools = [
         from,
         to,
         purchases: totals[0]?.count ?? 0,
-        totalSpendRs: rs(totals[0]?.spend),
+        totalSpendAmount: rs(totals[0]?.spend),
         bySupplier: bySupplier.map((r) => ({
           supplier: r._id ? (names.get(String(r._id)) ?? 'Unknown supplier') : 'No supplier',
           purchases: r.purchases,
-          spendRs: rs(r.spend),
+          spendAmount: rs(r.spend),
         })),
       };
     },
@@ -74,9 +74,9 @@ export const purchaseTools = [
           date: p.createdAt.toISOString(),
           supplier: p.supplierId?.name ?? 'No supplier',
           itemCount: p.items.length,
-          totalRs: rs(p.total),
+          totalAmount: rs(p.total),
         })),
       };
     },
   },
-];
+];

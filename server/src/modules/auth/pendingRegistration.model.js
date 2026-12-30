@@ -1,7 +1,3 @@
-// Adhoori registration: user ne form bhar diya magar email ki OTP verify nahi hui. Asli User/Organization tab banta hai jab OTP sahi ho.
-// Yahan password PLAIN nahi, argon2 hash rakha jata hai. OTP bhi plain nahi: HMAC hash (otpHash).
-// expireAt par TTL index hai: Mongo khud purani pending rows delete kar deta hai.
-
 import mongoose from 'mongoose';
 
 const pendingRegistrationSchema = new mongoose.Schema(
@@ -20,6 +16,8 @@ const pendingRegistrationSchema = new mongoose.Schema(
       maxlength: 120,
     },
     name: { type: String, required: true, trim: true, maxlength: 120 },
+    country: { type: String, uppercase: true }, // register par chuna hua mulk (organization ban-ne par kaam aata hai)
+    timezone: { type: String }, // us mulk ka timezone
     passwordHash: { type: String, required: true },
     otpHash: { type: String, default: null }, // null = OTP band (galat koshishen zyada ho gayin), naya code mangwana hoga
     otpExpiresAt: { type: Date, required: true },

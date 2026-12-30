@@ -24,6 +24,8 @@ import {
 import { PendingRegistration } from './pendingRegistration.model.js';
 import { permissions } from '../../config/permissions.js';
 import { Organization } from '../organizations/organization.model.js';
+import { resolveSettings } from '../../utils/orgSettings.js';
+import { resolveRegion } from '../../config/countries.js';
 
 const INVALID_REFRESH = 'Invalid or expired refresh token';
 // User na milne par bhi argon2 verify chalta hai, taake response ka time user ke hone/na hone ka pata na de.
@@ -75,7 +77,7 @@ async function revokeFamily(token) {
 
 // Organization + owner + audit banata hai (ek transaction) aur login session deta hai.
 // Sirf OTP verify ke baad chalta hai: passwordHash pehle se bana hota hai (pending registration mein rakha tha).
-async function createAccount({ organizationName, name, email, passwordHash }) {
+async function createAccount({ organizationName, name, email, passwordHash, country, timezone }) {
   const slug = `${
     organizationName
       .toLowerCase()
@@ -87,7 +89,8 @@ async function createAccount({ organizationName, name, email, passwordHash }) {
   try {
     // Organization + owner + audit ek transaction mein: kuch fail ho to sab rollback.
     user = await runInTransaction(async (session) => {
-      const organization = await createOrganization({ name: organizationName, slug }, session);
+      const region = resolveRegion(country ?? 'PK', timezone) ?? resolveRegion('PK');
+      const organization = await createOrganization({ name: organizationName, slug, ...region }, session);
       const [owner] = await User.create(
         [
           {
@@ -162,8 +165,10 @@ function assertCanSend(pending) {
 }
 
 // Step 1: form ki details lo, password hash karke pending mein rakho, email par OTP bhejo. Account abhi nahi banta.
-export async function startRegistration({ organizationName, name, email, password }) {
+export async function startRegistration({ organizationName, name, email, password, country, timezone }) {
   email = email.toLowerCase();
+  const region = resolveRegion(country, timezone); // dobara check: schema ke baad bhi server par bharosa
+  if (!region) throw new AppError(400, 'Invalid country or time zone');
   if (await User.exists({ email })) {
     throw new AppError(409, 'An account with this email already exists. Try signing in instead.');
   }
@@ -171,7 +176,7 @@ export async function startRegistration({ organizationName, name, email, passwor
   let pending = await PendingRegistration.findOne({ email });
   if (pending) {
     assertCanSend(pending);
-    Object.assign(pending, { organizationName, name, passwordHash }); // user ne details badli ho sakti hain
+    Object.assign(pending, { organizationName, name, passwordHash, country: region.country, timezone: region.timezone }); // user ne details badli ho sakti hain
   } else {
     const now = new Date();
     pending = new PendingRegistration({
@@ -183,6 +188,8 @@ export async function startRegistration({ organizationName, name, email, passwor
       lastSentAt: now,
       sendWindowStart: now,
       expireAt: now,
+      country: region.country,
+      timezone: region.timezone,
     });
   }
   await issueOtp(pending, { name, email });
@@ -237,6 +244,8 @@ export async function verifyRegistration({ email, otp }) {
     name: consumed.name,
     email,
     passwordHash: consumed.passwordHash,
+    country: consumed.country,
+    timezone: consumed.timezone,
   });
 }
 
@@ -333,6 +342,7 @@ export async function getMe(userId, orgId, role) {
       id: organization._id.toString(),
       name: organization.name,
       slug: organization.slug,
+      ...resolveSettings(organization), // timezone, currency, locale: frontend ki paise ki shakal in se
     },
     permissions: permissions[role] ?? [],
   };

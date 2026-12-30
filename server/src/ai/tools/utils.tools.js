@@ -1,16 +1,15 @@
-// Tools ke common helper: paisa -> Rs, tareekh ki range (Pakistan ka din), aur safe error.
+// Tools ke common helper: amount (minor unit -> bari unit), tareekh ki range (business ke apne timezone mein), aur safe error.
 
 import mongoose from 'mongoose';
 import { z } from 'zod';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const karachiDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }); // '2026-12-28'
+import { addDays, diffDays, isRealDate, startOfDay, dayKey } from '../../utils/orgSettings.js';
 
 // Aisa error jis ka message AI ko wapas dikhana safe hai (baqi errors chhupaye jate hain)
 export class ToolError extends Error {}
 
-// DB paisa mein hai, AI ko Rs dikhate hain (15050 -> 150.5)
-export const rs = (paisa) => Math.round(Number(paisa ?? 0)) / 100;
+// DB amount minor unit (paisa/cents) mein hai, AI ko bari unit dikhate hain (15050 -> 150.5).
+// Currency ka naam AI ko runTool (index.js) har jawab mein khud dalta hai.
+export const rs = (minor) => Math.round(Number(minor ?? 0)) / 100;
 
 // aggregate() mein orgId string kaam nahi karta, ObjectId chahiye
 export const toObjectId = (id) => new mongoose.Types.ObjectId(id);
@@ -23,24 +22,22 @@ const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 export const dateInput = {
   fromDate: dateString
     .optional()
-    .describe('Start date, YYYY-MM-DD (Pakistan time). Default: 29 days before toDate.'),
-  toDate: dateString.optional().describe('End date, YYYY-MM-DD, included. Default: today.'),
+    .describe("Start date, YYYY-MM-DD (business's local time). Default: 29 days before toDate."),
+  toDate: dateString.optional().describe("End date, YYYY-MM-DD, included (business's local time). Default: today."),
 };
 
 export const limitInput = (max = 20, fallback = 10) =>
   z.coerce.number().int().min(1).max(max).default(fallback).describe(`How many rows (max ${max})`);
 
-// { fromDate, toDate } -> asli range [start, end). end = toDate ke agle din ki shuruaat.
-export function dateRange({ fromDate, toDate }) {
-  const to = toDate ?? karachiDay.format(new Date());
-  const end = new Date(new Date(`${to}T00:00:00+05:00`).getTime() + DAY_MS);
-  const from = fromDate ?? karachiDay.format(new Date(end.getTime() - 30 * DAY_MS));
-  const start = new Date(`${from}T00:00:00+05:00`);
+// { fromDate, toDate } -> asli range [start, end). end = toDate ke agle din ki shuruaat. timeZone = business ka timezone.
+export function dateRange({ fromDate, toDate }, timeZone) {
+  const to = toDate ?? dayKey(timeZone);
+  const from = fromDate ?? addDays(to, -29);
+  if (!isRealDate(from) || !isRealDate(to)) throw new ToolError('Invalid date');
 
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    throw new ToolError('Invalid date');
-  }
-  if (start >= end) throw new ToolError('fromDate must be on or before toDate');
-  if (end - start > 366 * DAY_MS) throw new ToolError('Date range cannot be longer than one year');
-  return { start, end, from, to, days: Math.round((end - start) / DAY_MS) };
+  const days = diffDays(from, to) + 1;
+  if (days < 1) throw new ToolError('fromDate must be on or before toDate');
+  if (days > 366) throw new ToolError('Date range cannot be longer than one year');
+
+  return { start: startOfDay(from, timeZone), end: startOfDay(addDays(to, 1), timeZone), from, to, days };
 }

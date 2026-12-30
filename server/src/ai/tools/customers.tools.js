@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { Customer } from '../../modules/customers/customer.model.js';
 import { Sale } from '../../modules/sales/sale.model.js';
-import { ToolError, dateInput, dateRange, escapeRegex, limitInput, rs, toObjectId } from './toolUtils.js';
+import { ToolError, dateInput, dateRange, escapeRegex, limitInput, rs, toObjectId } from './utils.tools.js';
 
 export const customerTools = [
   {
@@ -31,8 +31,8 @@ export const customerTools = [
       'Customers who bought the most in a date range, ranked by total spent. Sales without a customer are ignored.',
     permission: 'customer:read',
     input: z.object({ ...dateInput, limit: limitInput() }),
-    async handler({ orgId }, input) {
-      const { start, end, from, to } = dateRange(input);
+    async handler({ orgId, settings }, input) {
+      const { start, end, from, to } = dateRange(input, settings.timezone);
       const rows = await Sale.aggregate([
         {
           $match: {
@@ -65,7 +65,7 @@ export const customerTools = [
         customers: rows.map((r) => ({
           name: names.get(String(r._id)) ?? 'Unknown customer',
           purchases: r.purchases,
-          totalSpentRs: rs(r.spent),
+          totalSpentAmount: rs(r.spent),
           lastPurchase: r.lastPurchase.toISOString(),
         })),
       };
@@ -125,12 +125,12 @@ export const customerTools = [
       return {
         name: customer.name,
         purchases: t?.purchases ?? 0,
-        totalSpentRs: rs(t?.spent),
-        averagePurchaseRs: t?.purchases ? rs(t.spent / t.purchases) : 0,
+        totalSpentAmount: rs(t?.spent),
+        averagePurchaseAmount: t?.purchases ? rs(t.spent / t.purchases) : 0,
         firstPurchase: t?.first?.toISOString() ?? null,
         lastPurchase: t?.last?.toISOString() ?? null,
         mostBoughtProducts: topProducts.map((p) => ({ name: p.name, quantity: p.quantity })),
       };
     },
   },
-];
+];

@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { Sale } from '../../modules/sales/sale.model.js';
-import { dateInput, dateRange, limitInput, rs, toObjectId } from './toolUtils.js';
+import { dateInput, dateRange, limitInput, rs, toObjectId } from './utils.tools.js';
 
 export const salesTools = [
   {
@@ -11,8 +11,8 @@ export const salesTools = [
       'Completed sales in a date range: number of sales, total revenue, average sale, voided count, and a per-day (or per-month for long ranges) breakdown.',
     permission: 'sale:read',
     input: z.object(dateInput),
-    async handler({ orgId }, input) {
-      const { start, end, from, to, days } = dateRange(input);
+    async handler({ orgId, settings }, input) {
+      const { start, end, from, to, days } = dateRange(input, settings.timezone);
       const base = { orgId: toObjectId(orgId), createdAt: { $gte: start, $lt: end } };
       const format = days <= 31 ? '%Y-%m-%d' : '%Y-%m';
 
@@ -25,7 +25,7 @@ export const salesTools = [
           { $match: { ...base, status: 'completed' } },
           {
             $group: {
-              _id: { $dateToString: { format, date: '$createdAt', timezone: 'Asia/Karachi' } },
+              _id: { $dateToString: { format, date: '$createdAt', timezone: settings.timezone } },
               count: { $sum: 1 },
               revenue: { $sum: '$total' },
             },
@@ -41,10 +41,10 @@ export const salesTools = [
         from,
         to,
         completedSales: count,
-        revenueRs: rs(revenue),
-        averageSaleRs: count ? rs(revenue / count) : 0,
+        revenueAmount: rs(revenue),
+        averageSaleAmount: count ? rs(revenue / count) : 0,
         voidedSales: voided,
-        breakdown: breakdown.map((b) => ({ period: b._id, sales: b.count, revenueRs: rs(b.revenue) })),
+        breakdown: breakdown.map((b) => ({ period: b._id, sales: b.count, revenueAmount: rs(b.revenue) })),
       };
     },
   },
@@ -58,8 +58,8 @@ export const salesTools = [
       sortBy: z.enum(['revenue', 'quantity']).default('revenue'),
       limit: limitInput(),
     }),
-    async handler({ orgId }, input) {
-      const { start, end, from, to } = dateRange(input);
+    async handler({ orgId, settings }, input) {
+      const { start, end, from, to } = dateRange(input, settings.timezone);
       const rows = await Sale.aggregate([
         {
           $match: {
@@ -87,7 +87,7 @@ export const salesTools = [
         products: rows.map((r) => ({
           name: r.name,
           quantitySold: r.quantity,
-          revenueRs: rs(r.revenue),
+          revenueAmount: rs(r.revenue),
         })),
       };
     },
@@ -110,9 +110,9 @@ export const salesTools = [
           date: s.createdAt.toISOString(),
           customer: s.customerId?.name ?? 'Walk-in customer',
           itemCount: s.items.length,
-          totalRs: rs(s.total),
+          totalAmount: rs(s.total),
         })),
       };
     },
   },
-];
+];

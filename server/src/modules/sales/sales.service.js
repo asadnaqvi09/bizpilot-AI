@@ -41,6 +41,9 @@ export const salesService = {
           quantity,
           unitPrice: product.unitPrice,
           lineTotal: product.unitPrice * quantity,
+          // Cost ka snapshot: baad mein product ki cost badle to purani sales ka profit na badle
+          costPrice: product.costPrice ?? 0,
+          costEstimated: !(product.costPrice > 0), // cost 0 = abhi purchase hi nahi hua, is liye andaza
         };
       });
       const [sale] = await Sale.create(

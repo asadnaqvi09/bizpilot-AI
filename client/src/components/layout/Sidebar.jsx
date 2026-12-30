@@ -4,10 +4,16 @@
 
 import { NavLink } from 'react-router-dom';
 import {
+  Bot,
+  BellRing,
   Building2,
+  ChartColumn,
   Factory,
+  FileText,
   LayoutDashboard,
   Package,
+  PackageSearch,
+  ScanText,
   ScrollText,
   ShoppingCart,
   Tags,
@@ -22,13 +28,26 @@ import { cn } from '../../lib/cn.js';
 const GROUPS = [
   {
     label: 'Overview',
-    items: [{ label: 'Dashboard', to: '/', icon: LayoutDashboard, permission: 'dashboard:read', end: true }],
+    items: [
+      { label: 'Dashboard', to: '/', icon: LayoutDashboard, permission: 'dashboard:read', end: true },
+      { label: 'Reports', to: '/reports', icon: ChartColumn, permission: 'report:read' },
+      { label: 'Forecast', to: '/forecast', icon: PackageSearch, permission: 'forecast:read' },
+      { label: 'Alerts', to: '/alerts', icon: BellRing, permission: 'anomaly:read' },
+    ],
+  },
+  {
+    label: 'AI',
+    items: [
+      { label: 'AI Assistant', to: '/assistant', icon: Bot, permission: 'ai:use' },
+      { label: 'Documents', to: '/documents', icon: FileText, permission: 'document:read' },
+    ],
   },
   {
     label: 'Transactions',
     items: [
       { label: 'Sales', to: '/sales', icon: ShoppingCart, permission: 'sale:read' },
       { label: 'Purchases', to: '/purchases', icon: Truck, permission: 'purchase:read' },
+      { label: 'Invoice scan', to: '/invoices', icon: ScanText, permission: 'invoice:read' },
     ],
   },
   {
